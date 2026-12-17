@@ -172,13 +172,6 @@ dc-monitor/
 └── README.md
 ```
 
-## Keamanan
-
-- Token API hanya memiliki hak baca (`PVEAuditor`).
-- **Jangan unggah file `.env` ke GitHub.** Repositori ini menyertakan `.gitignore` yang mengecualikannya. Jika secret pernah ter-commit, buat ulang token di Proxmox dan Telegram.
-- Dashboard belum memiliki login. Untuk jaringan yang tidak sepenuhnya tepercaya, letakkan di belakang reverse proxy (misalnya nginx dengan basic auth dan HTTPS).
-- Untuk produksi, pasang monitor di mesin terpisah dari cluster yang dipantau agar tetap hidup saat cluster bermasalah.
-
 ## Keterbatasan
 
 - Suhu dan kipas tidak tersedia dari API Proxmox (perlu IPMI atau SNMP).
