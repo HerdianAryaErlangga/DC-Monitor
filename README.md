@@ -1,4 +1,13 @@
-# DC Monitor
+
+
+# DC Monitor System (AlmaLinux)
+
+**Nama:** Herdian Arya Erlangga  
+**NIM:** isi NIM Anda  
+**Kelas:** isi kelas Anda  
+**Mata kuliah:** isi nama mata kuliah
+
+##Informasi Sistem
 
 Dashboard monitoring data center berbasis **Python Flask** dan **API Proxmox VE**. Setiap node Proxmox ditampilkan sebagai unit server di dalam rak, lengkap dengan lampu LED dan meter bersegmen, sehingga kondisi infrastruktur bisa dibaca sekilas. Jika terjadi masalah, aplikasi mengirim notifikasi ke Telegram.
 
@@ -175,18 +184,6 @@ dc-monitor/
 - Suhu dan kipas tidak tersedia dari API Proxmox (perlu IPMI atau SNMP).
 - Satu cluster Proxmox per instance.
 - Belum ada autentikasi bawaan.
-
-## Rencana pengembangan
-
-- [ ] Login admin dan dukungan HTTPS
-- [ ] Monitoring suhu lewat IPMI atau SNMP
-- [ ] Cek layanan (ping, port, HTTP)
-- [ ] Dukungan banyak cluster
-- [ ] Notifikasi email
-
-## Lisensi
-
-Tentukan lisensi sebelum dipublikasikan, misalnya [MIT](https://choosealicense.com/licenses/mit/).
 
 ## Penulis
 
