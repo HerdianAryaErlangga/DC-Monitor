@@ -184,7 +184,3 @@ dc-monitor/
 - Suhu dan kipas tidak tersedia dari API Proxmox (perlu IPMI atau SNMP).
 - Satu cluster Proxmox per instance.
 - Belum ada autentikasi bawaan.
-
-## Penulis
-
-Nama Anda, institusi atau tahun (isi sendiri).
