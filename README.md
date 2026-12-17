@@ -11,9 +11,7 @@
 
 Dashboard monitoring data center berbasis **Python Flask** dan **API Proxmox VE**. Setiap node Proxmox ditampilkan sebagai unit server di dalam rak, lengkap dengan lampu LED dan meter bersegmen, sehingga kondisi infrastruktur bisa dibaca sekilas. Jika terjadi masalah, aplikasi mengirim notifikasi ke Telegram.
 
-![Tampilan DC Monitor](docs/screenshot.png)
-
-
+![Tampilan DC Monitor](docs/screenshot.png)<br>
 ![Tampilan Telegram](docs/Screenshot2.png)
 
 ## Fitur
