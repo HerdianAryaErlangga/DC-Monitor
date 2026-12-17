@@ -1,0 +1,15 @@
+[Unit]
+Description=DC Monitor (Flask + Proxmox API)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=dcmon
+WorkingDirectory=/opt/dcmon
+EnvironmentFile=/opt/dcmon/.env
+ExecStart=/opt/dcmon/venv/bin/gunicorn -w 1 --threads 4 -b 0.0.0.0:8080 app:app
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

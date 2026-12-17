@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DC Monitor</title>
+<style>
+:root{
+  --bg:#DCE2E5; --ink:#1B252E; --muted:#5B6873; --line:#BFC9CF;
+  --rack:#222C35; --face:#33404C; --face-edge:#4B5A68; --face-ink:#E8EDF0; --face-muted:#9AA8B3;
+  --ok:#1FB5A5; --warn:#F2A900; --crit:#E5484D; --off:#66727D;
+}
+*{box-sizing:border-box}
+html{font-size:16px}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:"IBM Plex Sans","Segoe UI",system-ui,-apple-system,sans-serif;
+  font-variant-numeric:tabular-nums;line-height:1.5}
+h1,h2{margin:0;font-weight:600}
+header{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 24px;padding:22px 28px 10px}
+header h1{font-size:1.6rem;letter-spacing:-.01em}
+#summary{color:var(--muted);font-size:.95rem}
+#stamp{margin-left:auto;color:var(--muted);font-size:.85rem}
+#banner{display:none;margin:6px 28px 0;padding:10px 14px;border-left:4px solid var(--crit);background:#F6D9DA}
+main{display:grid;grid-template-columns:minmax(340px,440px) 1fr;gap:28px;padding:14px 28px 40px;align-items:start}
+@media(max-width:900px){main{grid-template-columns:1fr;padding:14px 16px 32px}header{padding:18px 16px 6px}#banner{margin:6px 16px 0}}
+
+/* rak */
+.rack{position:relative;background:var(--rack);border-radius:6px;padding:14px 34px}
+.rack::before,.rack::after{content:"";position:absolute;top:10px;bottom:10px;width:14px;
+  background:radial-gradient(circle,#0f161c 3px,transparent 3.5px) center top/14px 22px repeat-y}
+.rack::before{left:10px}.rack::after{right:10px}
+.unit{background:var(--face);border:1px solid var(--face-edge);border-radius:3px;
+  padding:10px 12px 11px;margin-bottom:6px;color:var(--face-ink)}
+.unit:last-child{margin-bottom:0}
+.unit.down{opacity:.75}
+.u-head{display:flex;align-items:center;gap:9px;margin-bottom:8px}
+.u-name{font-weight:600;font-size:1.02rem}
+.u-meta{margin-left:auto;font-size:.8rem;color:var(--face-muted)}
+.u-body{display:grid;grid-template-columns:1fr 112px;gap:14px;align-items:end}
+.meter{display:flex;align-items:center;gap:8px;margin-top:4px;font-size:.78rem}
+.ml{width:34px;color:var(--face-muted)}
+.mv{width:36px;text-align:right}
+.segs{display:flex;gap:2px;flex:1}
+.segs i{flex:1;height:10px;background:#252F39;border-radius:1px}
+.segs i.ok{background:var(--ok)}.segs i.warn{background:var(--warn)}.segs i.crit{background:var(--crit)}
+.spark{display:block;width:112px;height:40px}
+.spark-cap{font-size:.7rem;color:var(--face-muted);text-align:right}
+.led{width:10px;height:10px;border-radius:50%;flex:none;background:var(--off)}
+.led.ok{background:var(--ok);box-shadow:0 0 6px var(--ok)}
+.led.warn{background:var(--warn);box-shadow:0 0 6px var(--warn)}
+.led.crit{background:var(--crit);box-shadow:0 0 7px var(--crit);animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.35}}
+@media(prefers-reduced-motion:reduce){.led.crit{animation:none}}
+
+/* panel kanan */
+section{padding:0 0 22px;margin-bottom:22px;border-bottom:1px solid var(--line)}
+section:last-child{border-bottom:0;margin-bottom:0}
+h2{font-size:1.05rem;margin-bottom:10px}
+.row{display:flex;align-items:center;gap:10px;padding:5px 0}
+.row .when{margin-left:auto;color:var(--muted);font-size:.82rem;white-space:nowrap}
+.empty{color:var(--muted)}
+.tools{display:flex;gap:10px;margin-bottom:8px}
+input[type=search]{font:inherit;padding:6px 10px;border:1px solid var(--line);border-radius:4px;background:#F3F5F6;color:var(--ink);width:min(280px,100%)}
+input[type=search]:focus-visible{outline:2px solid var(--warn);outline-offset:1px}
+.tablewrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.9rem}
+th{text-align:left;font-weight:600;color:var(--muted);padding:6px 10px 6px 0;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:6px 10px 6px 0;border-bottom:1px solid #CCD4D9;white-space:nowrap}
+td.num,th.num{text-align:right}
+.bar{height:8px;background:#C6CFD5;border-radius:4px;overflow:hidden;min-width:120px}
+.bar b{display:block;height:100%;background:var(--ok)}
+.bar b.warn{background:var(--warn)}.bar b.crit{background:var(--crit)}
+.st{display:grid;grid-template-columns:minmax(120px,1fr) 2fr auto;gap:12px;align-items:center;padding:5px 0;font-size:.9rem}
+.st small{color:var(--muted)}
+</style>
+</head>
+<body>
+<header>
+  <h1>Data center</h1>
+  <span id="summary">Memuat data...</span>
+  <span id="stamp"></span>
+</header>
+<div id="banner" role="alert"></div>
+
+<main>
+  <div class="rack" id="rack" aria-label="Server di rak"></div>
+
+  <div>
+    <section>
+      <h2>Peringatan aktif</h2>
+      <div id="alerts"></div>
+    </section>
+    <section>
+      <h2>VM dan container</h2>
+      <div class="tools"><input type="search" id="q" placeholder="Cari nama, ID, atau node" aria-label="Cari VM atau container"></div>
+      <div class="tablewrap"><table>
+        <thead><tr><th></th><th>ID</th><th>Nama</th><th>Tipe</th><th>Node</th><th class="num">CPU</th><th class="num">RAM</th><th class="num">Uptime</th></tr></thead>
+        <tbody id="guests"></tbody>
+      </table></div>
+    </section>
+    <section>
+      <h2>Storage</h2>
+      <div id="storage"></div>
+    </section>
+    <section>
+      <h2>Riwayat kejadian</h2>
+      <div id="events"></div>
+    </section>
+  </div>
+</main>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let cfg = {cpu_limit:90, mem_limit:90, disk_limit:85};
+let hist = {}, last = null, filter = "";
+
+const lvl = (p, limit) => p >= limit ? "crit" : p >= limit - 10 ? "warn" : "ok";
+const worst = list => list.includes("crit") ? "crit" : list.includes("warn") ? "warn" : "ok";
+const clock = t => new Date(t * 1000).toLocaleTimeString("id-ID", {hour:"2-digit", minute:"2-digit", second:"2-digit"});
+const hm = t => new Date(t * 1000).toLocaleTimeString("id-ID", {hour:"2-digit", minute:"2-digit"});
+
+function bytes(n){
+  const u = ["B","KB","MB","GB","TB","PB"]; let i = 0;
+  while (n >= 1024 && i < u.length - 1) { n /= 1024; i++; }
+  return n.toFixed(i > 2 ? 1 : 0) + " " + u[i];
+}
+function uptime(s){
+  if (!s) return "-";
+  const d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60);
+  return d ? `${d}h ${h}j` : h ? `${h}j ${m}m` : `${m}m`;
+}
+
+function meter(label, p, limit, off){
+  const lit = off ? 0 : Math.round(p / 5), cls = lvl(p, limit);
+  let segs = "";
+  for (let i = 0; i < 20; i++) segs += `<i class="${i < lit ? cls : ""}"></i>`;
+  return `<div class="meter"><span class="ml">${label}</span><span class="segs">${segs}</span><span class="mv">${off ? "-" : p.toFixed(0) + "%"}</span></div>`;
+}
+
+function spark(rows){
+  const W = 112, H = 40, now = Date.now() / 1000, span = 3600;
+  if (rows.length < 2) return `<svg class="spark" viewBox="0 0 ${W} ${H}"></svg>`;
+  const pts = rows.map(r => `${((r.t - (now - span)) / span * W).toFixed(1)},${(H - 2 - r.cpu / 100 * (H - 4)).toFixed(1)}`).join(" ");
+  return `<svg class="spark" viewBox="0 0 ${W} ${H}" role="img" aria-label="Riwayat CPU 1 jam">
+    <line x1="0" y1="${H - 1}" x2="${W}" y2="${H - 1}" stroke="#4B5A68"/>
+    <polyline points="${pts}" fill="none" stroke="#F2A900" stroke-width="1.5" stroke-linejoin="round"/></svg>`;
+}
+
+function renderRack(d){
+  $("#rack").innerHTML = d.nodes.length ? d.nodes.map(n => {
+    const off = n.status !== "online";
+    const cpuL = lvl(n.cpu, cfg.cpu_limit), memL = lvl(n.mem_pct, cfg.mem_limit), dskL = lvl(n.disk_pct, cfg.disk_limit);
+    const led = off ? "crit" : worst([cpuL, memL, dskL]);
+    return `<div class="unit ${off ? "down" : ""}">
+      <div class="u-head"><span class="led ${led}" aria-hidden="true"></span>
+        <span class="u-name">${esc(n.name)}</span>
+        <span class="u-meta">${off ? "offline" : `${n.running}/${n.total} guest aktif, ${uptime(n.uptime)}`}</span></div>
+      <div class="u-body">
+        <div>${meter("CPU", n.cpu, cfg.cpu_limit, off)}${meter("RAM", n.mem_pct, cfg.mem_limit, off)}${meter("Disk", n.disk_pct, cfg.disk_limit, off)}</div>
+        <div>${spark(hist[n.name] || [])}<div class="spark-cap">CPU 1 jam</div></div>
+      </div></div>`;
+  }).join("") : `<div class="unit"><span class="u-meta">Belum ada node terbaca.</span></div>`;
+}
+
+function renderAlerts(d){
+  $("#alerts").innerHTML = d.alerts.length ? d.alerts.map(a =>
+    `<div class="row"><span class="led ${a.level}" aria-hidden="true"></span><span>${esc(a.message)}</span><span class="when">sejak ${hm(a.since)}</span></div>`
+  ).join("") : `<div class="empty">Tidak ada peringatan aktif.</div>`;
+}
+
+function renderGuests(d){
+  const f = filter.toLowerCase();
+  const rows = d.guests.filter(g => !f || `${g.name} ${g.vmid} ${g.node} ${g.type}`.toLowerCase().includes(f));
+  $("#guests").innerHTML = rows.length ? rows.map(g => {
+    const run = g.status === "running";
+    return `<tr><td><span class="led ${run ? "ok" : ""}" title="${esc(g.status)}"></span></td>
+      <td>${esc(g.vmid)}</td><td>${esc(g.name)}</td><td>${g.type}</td><td>${esc(g.node)}</td>
+      <td class="num">${run ? g.cpu.toFixed(0) + "%" : "-"}</td><td class="num">${run ? g.mem_pct.toFixed(0) + "%" : "-"}</td>
+      <td class="num">${run ? uptime(g.uptime) : g.status}</td></tr>`;
+  }).join("") : `<tr><td colspan="8" class="empty">${d.guests.length ? "Tidak ada yang cocok dengan pencarian." : "Belum ada VM atau container."}</td></tr>`;
+}
+
+function renderStorage(d){
+  $("#storage").innerHTML = d.storage.length ? d.storage.map(s => {
+    const cls = lvl(s.pct, cfg.disk_limit);
+    return `<div class="st"><div>${esc(s.name)} <small>${esc(s.node)}</small></div>
+      <div class="bar" role="img" aria-label="${s.pct.toFixed(0)} persen terpakai"><b class="${cls}" style="width:${Math.min(s.pct, 100)}%"></b></div>
+      <div>${s.pct.toFixed(0)}% <small>${bytes(s.used)} dari ${bytes(s.total)}</small></div></div>`;
+  }).join("") : `<div class="empty">Belum ada storage terbaca.</div>`;
+}
+
+function renderHeader(d){
+  const on = d.nodes.filter(n => n.status === "online").length;
+  const run = d.guests.filter(g => g.status === "running").length;
+  $("#summary").textContent = d.nodes.length
+    ? `${on} dari ${d.nodes.length} node online, ${run} dari ${d.guests.length} guest berjalan`
+    : "Belum ada data";
+  $("#stamp").textContent = d.ts ? `Diperbarui ${clock(d.ts)}` : "";
+  const b = $("#banner");
+  if (d.ok) b.style.display = "none";
+  else { b.style.display = "block"; b.textContent = `Tidak dapat mengambil data dari Proxmox: ${d.error}. Periksa PVE_HOST dan token API di file .env.`; }
+}
+
+function renderAll(){ if (!last) return; renderHeader(last); renderRack(last); renderAlerts(last); renderGuests(last); renderStorage(last); }
+
+async function getJSON(u){ const r = await fetch(u); if (!r.ok) throw new Error(r.status); return r.json(); }
+
+async function refresh(){
+  try { last = await getJSON("/api/overview"); cfg = last.config; renderAll(); }
+  catch (e) { $("#banner").style.display = "block"; $("#banner").textContent = "Dashboard tidak dapat menghubungi server aplikasi."; }
+}
+async function refreshHistory(){
+  if (!last) return;
+  for (const n of last.nodes) { try { hist[n.name] = await getJSON(`/api/history/${encodeURIComponent(n.name)}?minutes=60`); } catch (e) {} }
+  renderRack(last);
+}
+async function refreshEvents(){
+  try {
+    const ev = await getJSON("/api/events");
+    $("#events").innerHTML = ev.length ? ev.slice(0, 12).map(e =>
+      `<div class="row"><span class="led ${e.level === "ok" ? "ok" : e.level}" aria-hidden="true"></span><span>${esc(e.text)}</span><span class="when">${clock(e.t)}</span></div>`
+    ).join("") : `<div class="empty">Belum ada kejadian tercatat.</div>`;
+  } catch (e) {}
+}
+
+$("#q").addEventListener("input", e => { filter = e.target.value; if (last) renderGuests(last); });
+
+(async () => {
+  await refresh(); await refreshHistory(); await refreshEvents();
+  setInterval(refresh, 5000);
+  setInterval(refreshHistory, 30000);
+  setInterval(refreshEvents, 15000);
+})();
+</script>
+</body>
+</html>

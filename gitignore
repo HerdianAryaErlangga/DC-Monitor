@@ -1,0 +1,8 @@
+# Secret dan data lokal, jangan diunggah
+.env
+*.db
+
+# Python
+venv/
+__pycache__/
+*.pyc
