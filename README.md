@@ -13,6 +13,8 @@ Dashboard monitoring data center berbasis **Python Flask** dan **API Proxmox VE*
 
 ![Tampilan DC Monitor](docs/screenshot.png)
 
+![Tampilan Telegram](docs/Screenshot2.png)
+
 ## Fitur
 
 - **Tampilan rak server**: tiap node punya LED status, meter CPU/RAM/Disk, dan grafik CPU 1 jam terakhir
