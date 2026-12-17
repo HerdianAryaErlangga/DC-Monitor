@@ -3,9 +3,9 @@
 # DC Monitor System (AlmaLinux)
 
 **Nama:** Herdian Arya Erlangga  
-**NIM:** isi NIM Anda  
-**Kelas:** isi kelas Anda  
-**Mata kuliah:** isi nama mata kuliah
+**NIM:** 09011182328099  
+**Kelas:** SK7C  
+**Mata kuliah:** Manajemen Pusat Data
 
 ##Informasi Sistem
 
